@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Riwayat Peminjaman - Perpustakaan Kampus</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="navbar"></div>
+<div class="container">
+  <div class="page-head">
+    <div><h1>Riwayat Peminjaman</h1><p>Daftar buku yang pernah dan sedang kamu pinjam.</p></div>
+  </div>
+  <div class="grid grid-4" style="grid-template-columns:repeat(3,1fr); margin-bottom:22px">
+    <div class="card stat"><div class="stat-icon i-blue" id="ic1"></div><div><div class="stat-label">Sedang Dipinjam</div><div class="stat-value" id="s1">-</div></div></div>
+    <div class="card stat"><div class="stat-icon i-green" id="ic2"></div><div><div class="stat-label">Sudah Dikembalikan</div><div class="stat-value" id="s2">-</div></div></div>
+    <div class="card stat"><div class="stat-icon i-red" id="ic3"></div><div><div class="stat-label">Terlambat</div><div class="stat-value" id="s3">-</div></div></div>
+  </div>
+  <div class="card card-pad">
+    <table>
+      <thead><tr><th>Judul Buku</th><th>Tanggal Pinjam</th><th>Jatuh Tempo</th><th>Status</th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+  </div>
+</div>
+<script src="js/config.js"></script>
+<script src="js/mock-api.js"></script>
+<script src="js/app.js"></script>
+<script>
+  const user = requireRole("anggota");
+  if (user) {
+    renderNavbar("Riwayat Peminjaman");
+    ["book", "swap", "alert"].forEach((k, i) => document.getElementById("ic" + (i + 1)).innerHTML = ICON[k]);
+    api(`/anggota/${user.id}/riwayat`).then(rows => {
+      document.getElementById("s1").textContent = rows.filter(r => r.status === "dipinjam").length;
+      document.getElementById("s2").textContent = rows.filter(r => r.status === "dikembalikan").length;
+      document.getElementById("s3").textContent = rows.filter(r => r.status_tampil === "terlambat").length;
+      document.getElementById("tb").innerHTML = rows.map(p => `
+        <tr><td><b>${esc(p.judul_buku)}</b></td><td>${fmtTgl(p.tanggal_pinjam)}</td>
+        <td>${fmtTgl(p.tanggal_kembali)}</td><td>${badgeStatus(p.status_tampil)}</td></tr>`).join("")
+        || '<tr><td colspan="4" class="muted">Belum ada riwayat peminjaman.</td></tr>';
+    });
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - Perpustakaan Kampus</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="auth">
+  <aside class="auth-side">
+    <div class="deco"></div><div class="deco2"></div>
+    <div class="brand" id="brand"></div>
+    <div>
+      <h2>Pinjam buku perpustakaan jadi lebih mudah dan rapi.</h2>
+      <p>Cari koleksi buku, cek ketersediaan stok, dan pantau riwayat peminjaman dalam satu aplikasi.</p>
+      <div class="feat"><span>Katalog buku</span><span>Cek stok otomatis</span><span>Riwayat peminjaman</span></div>
+    </div>
+    <small style="color:#9E9E9E">© 2026 Kelompok 7 · Komputasi Awan dan Terdistribusi</small>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-card">
+      <h1>Masuk</h1>
+      <p class="sub">Silakan login untuk melanjutkan ke akun perpustakaan Anda.</p>
+      <div id="msg" class="alert alert-error"></div>
+      <form id="form-login">
+        <div class="field">
+          <label for="username">Email / NIM</label>
+          <input id="username" placeholder="Contoh: budi@mail.com atau 103042580001" required>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" type="password" placeholder="Masukkan password" required>
+        </div>
+        <div class="checkline">
+          <label><input type="checkbox"> Ingat saya</label>
+          <a href="#">Lupa password?</a>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Masuk</button>
+      </form>
+      <p class="auth-foot">Belum punya akun? <a href="register.html">Daftar sebagai anggota</a> · <a href="tim.html">Profil Tim Kami</a></p>
+      <div class="demo"><b>Akun demo</b> · Admin: admin@perpus.ac.id / admin123 &nbsp;·&nbsp; Anggota: budi@mail.com / budi123</div>
+    </div>
+  </main>
+</div>
+<script src="js/config.js"></script>
+<script src="js/mock-api.js"></script>
+<script src="js/app.js"></script>
+<script>
+  document.getElementById("brand").innerHTML = ICON.logo + "<span>Perpustakaan Kampus</span>";
+  document.getElementById("form-login").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById("msg");
+    try {
+      const user = await api("/login", { method: "POST", body: {
+        username: document.getElementById("username").value,
+        password: document.getElementById("password").value } });
+      setUser(user);
+      location.href = user.role === "admin" ? "dashboard.html" : "katalog.html";
+    } catch (err) { msg.textContent = err.message; msg.classList.add("show"); }
+  });
+</script>
+</body>
+</html>

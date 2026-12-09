@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kelola Anggota - Perpustakaan Kampus</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="navbar"></div>
+<div class="container">
+  <div class="page-head">
+    <div><h1>Daftar Anggota</h1><p>Kelola data anggota perpustakaan (nama, NIM, dan email).</p></div>
+  </div>
+  <div class="card card-pad">
+    <div class="toolbar">
+      <div class="search"><span id="ic-search"></span><input id="q" placeholder="Cari nama atau NIM..."></div>
+      <button class="btn btn-primary" onclick="formAnggota()" style="margin-left:auto">+ Tambah Anggota</button>
+    </div>
+    <table>
+      <thead><tr><th style="width:60px">ID</th><th>Nama</th><th>NIM</th><th>Email</th><th style="width:170px">Aksi</th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="m-title">Tambah Anggota</h3><button class="modal-close" onclick="closeModal('modal')">×</button></div>
+    <form id="f">
+      <div class="modal-body">
+        <div class="field"><label>Nama Lengkap</label><input id="nama" required></div>
+        <div class="row2">
+          <div class="field"><label>NIM</label><input id="nim" required></div>
+          <div class="field"><label>Email</label><input id="email" type="email"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modal')">Batal</button>
+        <button class="btn btn-success" type="submit">Simpan</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script src="js/config.js"></script>
+<script src="js/mock-api.js"></script>
+<script src="js/app.js"></script>
+<script>
+  let editId = null;
+  if (requireRole("admin")) {
+    renderNavbar("Anggota");
+    document.getElementById("ic-search").innerHTML = ICON.search;
+    load();
+    document.getElementById("q").addEventListener("input", load);
+    if (new URLSearchParams(location.search).get("tambah")) formAnggota();
+  }
+  async function load() {
+    const rows = await api(`/anggota?q=${encodeURIComponent(document.getElementById("q").value)}`);
+    document.getElementById("tb").innerHTML = rows.map(a => `
+      <tr><td class="muted">${a.id}</td><td><b>${esc(a.nama)}</b></td><td>${a.nim}</td><td>${esc(a.email)}</td>
+      <td><div class="actions"><button class="btn btn-warning btn-sm" onclick="formAnggota(${a.id})">Edit</button>
+      <button class="btn btn-danger btn-sm" onclick="hapus(${a.id})">Hapus</button></div></td></tr>`).join("");
+  }
+  async function formAnggota(id) {
+    editId = id || null;
+    document.getElementById("m-title").textContent = id ? "Edit Anggota" : "Tambah Anggota";
+    const a = id ? await api(`/anggota/${id}`) : { nama: "", nim: "", email: "" };
+    ["nama", "nim", "email"].forEach(k => document.getElementById(k).value = a[k]);
+    openModal("modal");
+  }
+  document.getElementById("f").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const body = {}; ["nama", "nim", "email"].forEach(k => body[k] = document.getElementById(k).value);
+    await api(editId ? `/anggota/${editId}` : "/anggota", { method: editId ? "PUT" : "POST", body });
+    closeModal("modal"); toast("Data anggota tersimpan"); load();
+  });
+  async function hapus(id) {
+    if (!confirm("Hapus anggota ini?")) return;
+    await api(`/anggota/${id}`, { method: "DELETE" }); toast("Anggota dihapus"); load();
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Perpustakaan Kampus</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="navbar"></div>
+<div class="container">
+  <div class="page-head">
+    <div><h1>Dashboard</h1><p id="welcome"></p></div>
+    <a class="btn btn-success" href="peminjaman.html" style="text-decoration:none">+ Peminjaman Baru</a>
+  </div>
+
+  <div class="grid grid-4" style="margin-bottom:22px">
+    <div class="card stat"><div class="stat-icon i-blue" id="ic1"></div><div><div class="stat-label">Total Buku</div><div class="stat-value" id="s-buku">-</div></div></div>
+    <div class="card stat"><div class="stat-icon i-green" id="ic2"></div><div><div class="stat-label">Total Anggota</div><div class="stat-value" id="s-anggota">-</div></div></div>
+    <div class="card stat"><div class="stat-icon i-orange" id="ic3"></div><div><div class="stat-label">Sedang Dipinjam</div><div class="stat-value" id="s-pinjam">-</div></div></div>
+    <div class="card stat"><div class="stat-icon i-red" id="ic4"></div><div><div class="stat-label">Terlambat Kembali</div><div class="stat-value" id="s-telat">-</div></div></div>
+  </div>
+
+  <div class="grid grid-main">
+    <div class="card card-pad">
+      <div class="card-title"><h3>Peminjaman Terbaru</h3><a href="peminjaman.html">Lihat semua →</a></div>
+      <table>
+        <thead><tr><th>Anggota</th><th>Buku</th><th>Tgl Pinjam</th><th>Jatuh Tempo</th><th>Status</th></tr></thead>
+        <tbody id="tb-terbaru"></tbody>
+      </table>
+    </div>
+    <div class="grid" style="align-content:start">
+      <div class="card card-pad">
+        <div class="card-title"><h3>Aksi Cepat</h3></div>
+        <div class="quick">
+          <a class="btn btn-primary" href="buku.html?tambah=1" style="text-decoration:none">+ Tambah Buku</a>
+          <a class="btn btn-primary" href="anggota.html?tambah=1" style="text-decoration:none">+ Tambah Anggota</a>
+          <a class="btn btn-success" href="peminjaman.html" style="text-decoration:none">+ Peminjaman Baru</a>
+        </div>
+      </div>
+      <div class="card card-pad">
+        <div class="card-title"><h3>Stok Hampir Habis</h3></div>
+        <ul class="list-plain" id="ul-stok"></ul>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="js/config.js"></script>
+<script src="js/mock-api.js"></script>
+<script src="js/app.js"></script>
+<script>
+  const user = requireRole("admin");
+  if (user) {
+    renderNavbar("Dashboard");
+    document.getElementById("welcome").textContent = `Selamat datang, ${user.nama}! Berikut ringkasan perpustakaan hari ini.`;
+    ["book", "users", "swap", "alert"].forEach((k, i) => document.getElementById("ic" + (i + 1)).innerHTML = ICON[k]);
+    api("/dashboard").then(d => {
+      document.getElementById("s-buku").textContent = d.total_buku;
+      document.getElementById("s-anggota").textContent = d.total_anggota;
+      document.getElementById("s-pinjam").textContent = d.sedang_dipinjam;
+      document.getElementById("s-telat").textContent = d.terlambat;
+      document.getElementById("tb-terbaru").innerHTML = d.terbaru.map(p => `
+        <tr><td><b>${esc(p.nama_anggota)}</b><br><span class="muted">${p.nim}</span></td>
+        <td>${esc(p.judul_buku)}</td><td>${fmtTgl(p.tanggal_pinjam)}</td><td>${fmtTgl(p.tanggal_kembali)}</td>
+        <td>${badgeStatus(p.status_tampil)}</td></tr>`).join("");
+      document.getElementById("ul-stok").innerHTML = d.stok_habis.map(b =>
+        `<li><span>${esc(b.judul)}</span>${badgeStok(b.stok)}</li>`).join("") || '<li class="muted">Semua stok aman</li>';
+    });
+  }
+</script>
+</body>
+</html>

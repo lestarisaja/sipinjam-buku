@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daftar Anggota - Perpustakaan Kampus</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="auth">
+  <aside class="auth-side">
+    <div class="deco"></div><div class="deco2"></div>
+    <div class="brand" id="brand"></div>
+    <div>
+      <h2>Daftar sekali, langsung bisa pinjam buku.</h2>
+      <p>Akun anggota dipakai untuk melihat katalog, meminjam buku, dan mengecek tanggal pengembalian.</p>
+      <div class="feat"><span>Khusus mahasiswa</span><span>Gunakan NIM aktif</span></div>
+    </div>
+    <small style="color:#9E9E9E">© 2026 Kelompok 7 · Komputasi Awan dan Terdistribusi</small>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-card wide">
+      <h1>Daftar Anggota Baru</h1>
+      <p class="sub">Isi data diri Anda untuk membuat akun perpustakaan.</p>
+      <div id="msg" class="alert"></div>
+      <form id="form-reg">
+        <div class="row2">
+          <div class="field"><label>Nama Lengkap</label><input id="nama" placeholder="Masukkan nama lengkap" required></div>
+          <div class="field"><label>NIM</label><input id="nim" placeholder="Masukkan NIM" required></div>
+        </div>
+        <div class="field"><label>Email</label><input id="email" type="email" placeholder="nama@mail.com" required></div>
+        <div class="row2">
+          <div class="field"><label>Password</label><input id="password" type="password" placeholder="Minimal 6 karakter" required></div>
+          <div class="field"><label>Konfirmasi Password</label><input id="password2" type="password" placeholder="Ulangi password" required></div>
+        </div>
+        <div class="checkline"><label><input type="checkbox" required> Saya menyetujui aturan peminjaman perpustakaan</label></div>
+        <div class="row2">
+          <button class="btn btn-success btn-block" type="submit">Daftar</button>
+          <a class="btn btn-secondary btn-block" href="index.html" style="text-decoration:none">Batal</a>
+        </div>
+      </form>
+      <p class="auth-foot">Sudah punya akun? <a href="index.html">Masuk di sini</a></p>
+    </div>
+  </main>
+</div>
+<script src="js/config.js"></script>
+<script src="js/mock-api.js"></script>
+<script src="js/app.js"></script>
+<script>
+  document.getElementById("brand").innerHTML = ICON.logo + "<span>Perpustakaan Kampus</span>";
+  document.getElementById("form-reg").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById("msg");
+    const v = id => document.getElementById(id).value;
+    msg.className = "alert";
+    if (v("password").length < 6) { msg.textContent = "Password minimal 6 karakter."; msg.className = "alert alert-error show"; return; }
+    if (v("password") !== v("password2")) { msg.textContent = "Konfirmasi password tidak sama."; msg.className = "alert alert-error show"; return; }
+    try {
+      await api("/register", { method: "POST", body: { nama: v("nama"), nim: v("nim"), email: v("email"), password: v("password") } });
+      msg.textContent = "Pendaftaran berhasil! Silakan login."; msg.className = "alert alert-ok show";
+      setTimeout(() => location.href = "index.html", 1200);
+    } catch (err) { msg.textContent = err.message; msg.className = "alert alert-error show"; }
+  });
+</script>
+</body>
+</html>

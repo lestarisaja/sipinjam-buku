@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Katalog Buku - Perpustakaan Kampus</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="navbar"></div>
+<div class="container">
+  <div class="page-head">
+    <div><h1>Katalog Buku</h1><p id="welcome"></p></div>
+  </div>
+  <div class="toolbar">
+    <div class="search" style="max-width:520px"><span id="ic-search"></span><input id="q" placeholder="Cari judul, penulis, atau kategori..."></div>
+    <span class="muted" id="count" style="margin-left:auto"></span>
+  </div>
+  <div class="book-grid" id="grid"></div>
+</div>
+
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <div class="modal-head"><h3>Konfirmasi Peminjaman</h3><button class="modal-close" onclick="closeModal('modal')">×</button></div>
+    <div class="modal-body" id="m-body"></div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" onclick="closeModal('modal')">Batal</button>
+      <button class="btn btn-success" id="btn-ok">Pinjam Sekarang</button>
+    </div>
+  </div>
+</div>
+<script src="js/config.js"></script>
+<script src="js/mock-api.js"></script>
+<script src="js/app.js"></script>
+<script>
+  const COLORS = ["#5B8DEF", "#66BB6A", "#FFA726", "#E57373", "#7E57C2", "#26A69A"];
+  let user = requireRole("anggota"), pilih = null;
+  if (user) {
+    renderNavbar("Katalog Buku");
+    document.getElementById("welcome").textContent = `Halo, ${user.nama}! Cari dan pinjam buku yang kamu butuhkan.`;
+    document.getElementById("ic-search").innerHTML = ICON.search;
+    load(); document.getElementById("q").addEventListener("input", load);
+  }
+  async function load() {
+    const rows = await api(`/buku?q=${encodeURIComponent(document.getElementById("q").value)}`);
+    document.getElementById("count").textContent = `${rows.length} judul buku`;
+    document.getElementById("grid").innerHTML = rows.map(b => `
+      <div class="card book">
+        <div class="cover" style="background:${COLORS[b.id % COLORS.length]}">${b.judul.split(" ").slice(0, 2).map(s => s[0]).join("")}</div>
+        <div class="book-body">
+          <h4>${esc(b.judul)}</h4>
+          <div class="meta">${esc(b.penulis)} · ${esc(b.kategori)}</div>
+          <div class="foot">${badgeStok(b.stok)}
+            <button class="btn btn-success btn-sm" ${b.stok <= 0 ? "disabled" : ""} onclick='konfirmasi(${JSON.stringify(b)})'>Pinjam</button></div>
+        </div>
+      </div>`).join("");
+  }
+  function konfirmasi(b) {
+    pilih = b;
+    const tgl = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
+    document.getElementById("m-body").innerHTML = `
+      <p style="margin-top:0">Kamu akan meminjam buku berikut:</p>
+      <ul class="list-plain" style="margin-bottom:14px">
+        <li><span class="muted">Judul</span><b>${esc(b.judul)}</b></li>
+        <li><span class="muted">Penulis</span><span>${esc(b.penulis)}</span></li>
+        <li><span class="muted">Lama pinjam</span><span>7 hari</span></li>
+        <li><span class="muted">Jatuh tempo</span><span>${fmtTgl(tgl)}</span></li></ul>`;
+    openModal("modal");
+  }
+  document.getElementById("btn-ok").addEventListener("click", async () => {
+    try {
+      await api("/peminjaman", { method: "POST", body: { id_anggota: user.id, id_buku: pilih.id, lama_hari: 7 } });
+      closeModal("modal"); toast("Peminjaman berhasil! Cek di Riwayat Peminjaman."); load();
+    } catch (err) { closeModal("modal"); toast(err.message); }
+  });
+</script>
+</body>
+</html>
