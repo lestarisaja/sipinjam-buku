@@ -1,0 +1,16 @@
+{
+  "name": "sipinjam-buku-frontend",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Front-end Sistem Peminjaman Buku Perpustakaan - Kelompok 7 (CAK3EAB3)",
+  "scripts": {
+    "config": "node scripts/build-config.js",
+    "build": "node scripts/build-config.js",
+    "dev": "node scripts/build-config.js && node scripts/dev-server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}
