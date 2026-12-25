@@ -1,0 +1,22 @@
+# Twelve-Factor I (Codebase): yang masuk repo hanya kode sumber.
+# File hasil generate, dependency yang diinstal, dan konfigurasi rahasia tidak ikut di-commit.
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Node
+node_modules/
+
+# Konfigurasi per-lingkungan (yang di-commit hanya .env.example)
+.env
+.env.*
+!.env.example
+
+# Vercel & editor
+.vercel/
+.vscode/
+.DS_Store
+Thumbs.db
