@@ -1,1 +1,5 @@
-flask>=3.0
+# Dependencies back-end (Twelve-Factor II: Dependencies)
+# Versi dikunci (pinned) supaya semua anggota dan server memakai versi yang sama.
+# Install di dalam virtual environment:  pip install -r requirements.txt
+Flask==3.1.3
+python-dotenv==1.2.3

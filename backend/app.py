@@ -3,15 +3,23 @@ Back-end REST API - Sistem Peminjaman Buku Perpustakaan
 Kelompok 7 - CAK3EAB3 Komputasi Awan dan Terdistribusi
 
 Front-end berkomunikasi dengan back-end melalui protokol HTTP (REST API, format JSON).
-Jalankan:  python3 app.py   -> API aktif di http://0.0.0.0:5000/api
+
+Cara menjalankan (lihat README):
+    python -m venv venv && source venv/bin/activate   (Windows: venv\\Scripts\\activate)
+    pip install -r requirements.txt
+    cp .env.example .env
+    python app.py
+Host, port, mode debug, dan CORS diambil dari environment variable (config.py).
 """
 from datetime import date, timedelta
 
 from flask import Flask, jsonify, request
 
 import data
+from config import get_config
 
 app = Flask(__name__)
+app.config.from_object(get_config())
 
 
 # ---------------------------------------------------------------------------
@@ -19,7 +27,13 @@ app = Flask(__name__)
 # ---------------------------------------------------------------------------
 @app.after_request
 def add_cors_headers(resp):
-    resp.headers["Access-Control-Allow-Origin"] = "*"
+    allowed = app.config["CORS_ORIGINS"]
+    origin = request.headers.get("Origin")
+    if "*" in allowed:
+        resp.headers["Access-Control-Allow-Origin"] = "*"
+    elif origin in allowed:
+        resp.headers["Access-Control-Allow-Origin"] = origin
+        resp.headers["Vary"] = "Origin"
     resp.headers["Access-Control-Allow-Headers"] = "Content-Type"
     resp.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
     return resp
@@ -69,7 +83,7 @@ def detail_peminjaman(p):
 # ---------------------------------------------------------------------------
 @app.get("/api/health")
 def health():
-    return jsonify({"status": "ok", "service": "perpustakaan-backend"})
+    return jsonify({"status": "ok", "service": "perpustakaan-backend", "env": app.config["APP_ENV"]})
 
 
 @app.post("/api/login")
@@ -225,7 +239,9 @@ def pinjam_buku():
         return error("Anggota atau buku tidak ditemukan", 404)
     if b["stok"] <= 0:
         return error("Stok buku habis", 409)
-    lama = int(body.get("lama_hari", 7))
+    lama = int(body.get("lama_hari", app.config["LAMA_PINJAM_DEFAULT"]))
+    if not 1 <= lama <= app.config["MAKS_LAMA_PINJAM"]:
+        return error(f"Lama pinjam harus 1-{app.config['MAKS_LAMA_PINJAM']} hari")
     hari_ini = date.today()
     baru = {"id": next_id(data.peminjaman), "id_anggota": a["id"], "id_buku": b["id"],
             "tanggal_pinjam": hari_ini.isoformat(),
@@ -293,4 +309,6 @@ def dashboard():
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=False)
+    cfg = app.config
+    print(f"[{cfg['APP_ENV']}] API berjalan di http://{cfg['HOST']}:{cfg['PORT']}/api (debug={cfg['DEBUG']})")
+    app.run(host=cfg["HOST"], port=cfg["PORT"], debug=cfg["DEBUG"])
