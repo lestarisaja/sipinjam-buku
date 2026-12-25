@@ -22,16 +22,22 @@ fi
 
 echo "[1/5] Update paket dan install Nginx, Python, Git..."
 dnf update -y
-dnf install -y nginx python3 python3-pip git
+dnf install -y nginx python3 python3-pip git nodejs
 
 echo "[2/5] Clone kode aplikasi dari GitHub..."
 rm -rf "$APP_DIR"
 git clone "$REPO_URL" "$APP_DIR"
 
-echo "[3/5] Install dependensi back-end..."
-pip3 install -r "$APP_DIR/backend/requirements.txt"
+echo "[3/5] Buat virtual environment, install dependensi, dan buat .env production..."
+python3 -m venv "$APP_DIR/backend/venv"
+"$APP_DIR/backend/venv/bin/pip" install -r "$APP_DIR/backend/requirements.txt"
+cp "$APP_DIR/backend/.env.example" "$APP_DIR/backend/.env"
+sed -i -e 's/^APP_ENV=.*/APP_ENV=production/' -e 's/^HOST=.*/HOST=0.0.0.0/' \
+       -e 's/^DEBUG=.*/DEBUG=false/' -e 's/^CORS_ORIGINS=.*/CORS_ORIGINS=*/' "$APP_DIR/backend/.env"
 
-echo "[4/5] Salin front-end ke folder Nginx dan jalankan Nginx..."
+echo "[4/5] Buat konfigurasi front-end, salin ke folder Nginx, dan jalankan Nginx..."
+IP=$(curl -s http://checkip.amazonaws.com)
+(cd "$APP_DIR/frontend" && APP_ENV=production API_BASE="http://$IP:5000/api" node scripts/build-config.js)
 cp -r "$APP_DIR/frontend/"* /usr/share/nginx/html/
 systemctl enable --now nginx
 
@@ -43,7 +49,8 @@ After=network.target
 
 [Service]
 WorkingDirectory=$APP_DIR/backend
-ExecStart=/usr/bin/python3 app.py
+EnvironmentFile=$APP_DIR/backend/.env
+ExecStart=$APP_DIR/backend/venv/bin/python app.py
 Restart=always
 
 [Install]
@@ -52,5 +59,4 @@ EOF
 systemctl daemon-reload
 systemctl enable --now perpustakaan-api
 
-IP=$(curl -s http://checkip.amazonaws.com)
 echo "Selesai! Buka aplikasi di: http://$IP"
